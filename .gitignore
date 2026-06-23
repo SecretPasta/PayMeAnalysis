@@ -1,0 +1,16 @@
+# Ignore everything by default
+*
+
+# Unignore tracked directories
+!scripts/
+!scripts/*
+!prompts/
+!prompts/*
+
+# Unignore specific root files
+!README.md
+!.gitignore
+!parse.py
+!group_threads.py
+!run_stage_a.py
+!run_stage_b.py
