@@ -1,5 +1,7 @@
 # PayMe Home Assignment — Analysis Pipeline
 
+This is the analysis pipeline I used to identify the opportunity for the PayMe product home assignment. I parsed 16,059 WhatsApp messages, grouped them into 1,712 conversation threads using a time-gap heuristic, then ran a two-stage Gemini 2.5 Flash tagging pass — open-coded topic tags with a PayMe-adjacency score, then synthesized into a 20-theme taxonomy. The 374 adjacency-2 threads pointed clearly at "payment decline intelligence" as the highest-commercial-value opportunity.
+
 ## What's here
 
 ```
