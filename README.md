@@ -1,46 +1,72 @@
-# PayMe Home Assignment — Analysis Pipeline
+# PayMe Home Assignment — Data Analysis
 
-This is the analysis pipeline I used to identify the opportunity for the PayMe product home assignment. I parsed 16,059 WhatsApp messages, grouped them into 1,712 conversation threads using a time-gap heuristic, then ran a two-stage Gemini 2.5 Flash tagging pass — open-coded topic tags with a PayMe-adjacency score, then synthesized into a 20-theme taxonomy. The 374 adjacency-2 threads pointed clearly at "payment decline intelligence" as the highest-commercial-value opportunity.
+The analysis pipeline I built to identify the highest-commercial-value
+opportunity in a 12-month WhatsApp export from 727 Israeli e-commerce
+merchants.
 
-## What's here
+## Approach
+
+1. **Parse** — converted the WhatsApp text export to structured JSONL
+   (16,059 messages, 727 senders, Oct 2024 → Sep 2025)
+2. **Thread** — grouped messages into 1,712 conversation threads using a
+   30-minute gap heuristic
+3. **Tag** — two-stage LLM pass with Gemini 2.5 Flash:
+   - Stage A: per-thread open-coded topic tagging with a PayMe-adjacency
+     score (0=not-related, 1=adjacent, 2=core opportunity)
+   - Stage B: synthesized raw tags into a clean 20-theme taxonomy
+4. **Rank** — produced a sorted list of 374 PayMe-shaped opportunity threads
+   ranked by thread volume and pattern coherence
+
+## Findings
+
+The largest coherent theme by volume was **payment decline intelligence** —
+~50+ threads where merchants were stuck debugging failed transactions with
+no diagnostic tools from their processor. The strongest signal was that
+merchants debug these failures in the WhatsApp group itself, asking each
+other "is anyone else having this issue?" — because no processor exposes
+the *why* behind every transaction.
+
+This is universal across processors (PayPlus, Tranzila, CardCom, Hyp, Grow,
+Meshulam, and PayMe itself), making it a market-wide visibility gap rather
+than a competitor-specific feature gap.
+
+## Note on data
+
+The merchant WhatsApp dataset is owned by PayMe and not included in this
+repo. To reproduce, run `parse.py` against the original export, then
+`group_threads.py`, then `run_stage_a.py` (requires a Google Cloud project
+with Vertex AI enabled), then `run_stage_b.py`.
+
+## Stack
+
+Python · Google Cloud Vertex AI · Gemini 2.5 Flash · Pydantic
+
+---
+
+## Repo layout
 
 ```
 PayMe/
 │
-│  ── raw input ──
-├── WhatsApp Chat with *.txt   # Raw WhatsApp export
-│
-│  ── data-prep scripts (run once to build the input data) ──
+│  ── data-prep scripts ──
 ├── parse.py                   # WhatsApp txt → messages.jsonl
 ├── group_threads.py           # messages.jsonl → threads.jsonl
 │
-│  ── generated data files ──
-├── messages.jsonl             # 16,059 parsed messages (M/D/YY + sender + body)
-├── threads.jsonl              # 1,712 conversation threads (30-min gap heuristic)
-├── threads_sample.jsonl       # 50 threads (small/medium/large) for prompt testing
-│
-│  ── stage scripts (run after data-prep) ──
+│  ── stage scripts ──
 ├── run_stage_a.py             # Tag every thread with Gemini (async, resumable)
 ├── run_stage_b.py             # Synthesize taxonomy from raw tags
 │
-│  ── stage script prompts ──
+│  ── prompts/ ──
 ├── stage_a_system.txt         # Per-thread tagging prompt
 ├── stage_b_system.txt         # Taxonomy synthesis prompt
 ├── stage_a_expected_examples.jsonc  # Hand-traced expected outputs for 3 threads
 │
-│  ── stage script outputs (generated) ──
+│  ── generated outputs (not in repo) ──
+├── messages.jsonl             # 16,059 parsed messages
+├── threads.jsonl              # 1,712 conversation threads
 ├── tags.jsonl                 # Stage A output — one tagged record per thread
-├── tags_sample.jsonl          # Stage A output for the 50-thread sample
 └── taxonomy.json              # Stage B output — final clean taxonomy
 ```
-
-## Corpus stats
-
-- **Date range:** Oct 9, 2024 → Sep 25, 2025 (~12 months)
-- **Messages:** 16,059 (substantive: 9,125 after dropping vcf/media/deleted)
-- **Threads:** 1,712 (30-min gap heuristic)
-- **Unique senders:** 727 (long tail; top 15 cover ~25% of volume)
-- **Total corpus:** ~1.1M chars, ~370K Hebrew tokens — fits in one Gemini context
 
 ## How to run
 
@@ -86,13 +112,13 @@ Per thread: ~800 input tokens + ~300 output tokens.
 
 Recommend: Flash for the full pass. Switch to Pro only if the sample run shows tagging quality issues.
 
-## Sample threads already worth your attention
+## Sample threads worth reviewing
 
-From a quick scan, these threads scream "PayMe opportunity":
+From a quick scan, these threads illustrate the core opportunity:
 - **t00006** — Meshulam Hebrew-only checkout + ID requirement blocks foreign buyers; merchant opened a second US entity to work around it.
 - **t00303** — PayPlus + Google Pay + Shopify, weeks-long debugging of foreign-card decline failures; merchant has zero visibility into root cause.
 - **t00311** — Same merchant, card-level decline mystery; no way to know if site is flagged as fraudulent.
 - **t00488** — Merchant churning from iCount due to invoicing failures; PayPlus has the same issue (2-month invoicing gap).
 - **t00412** — Oren from PayPlus actively selling in the group, talking about wallet/Multipass/loyalty stacking — competitor intelligence.
 
-The shape of the answer is already visible: **merchants have no visibility into payment failures and reconciliation issues, and the workarounds they build (second entity, manual invoicing, switching processors quarterly) are expensive.** The full tagging pass will quantify how often these themes appear vs. shipping/marketing/etc.
+The shape of the answer is already visible: **merchants have no visibility into payment failures and reconciliation issues, and the workarounds they build (second entity, manual invoicing, switching processors quarterly) are expensive.**
